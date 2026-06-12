@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yaz Programı Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#fafafa;color:#1a1a1a;padding:1rem;font-size:13px}
+.nav{display:flex;gap:2px;margin-bottom:1rem;border-bottom:1px solid #e5e5e5}
+.nt{padding:8px 14px;font-size:13px;background:none;border:none;border-bottom:2.5px solid transparent;color:#888;cursor:pointer;margin-bottom:-1px;font-family:inherit}
+.nt.on{color:#111;border-bottom-color:#111;font-weight:500}
+.vw{display:none}.vw.on{display:block}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.week-sel{display:flex;align-items:center;gap:6px}
+.wbtn{padding:4px 9px;font-size:12px;background:none;border:1px solid #ccc;border-radius:6px;cursor:pointer;color:#666}
+.week-label{font-size:13px;font-weight:600;color:#111;min-width:100px;text-align:center}
+.btn-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.done-txt{font-size:12px;color:#666}
+.prog-wrap{display:flex;align-items:center;gap:6px}
+.prog-track{width:100px;height:5px;background:#e5e5e5;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:#1D9E75;transition:width .25s}
+.prog-txt{font-size:12px;font-weight:600;color:#111;min-width:34px}
+.save-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;background:#E1F5EE;color:#085041;opacity:0;transition:opacity .3s;font-weight:500}
+.save-badge.show{opacity:1}
+.save-week-btn{font-size:12px;padding:5px 12px;background:#1D9E75;border:none;border-radius:7px;cursor:pointer;color:#fff;font-family:inherit;font-weight:500}
+.save-week-btn:hover{background:#0F6E56}
+.rst{font-size:11px;padding:4px 9px;background:none;border:1px solid #ccc;border-radius:6px;cursor:pointer;color:#666;font-family:inherit}
+.col-heads{display:grid;grid-template-columns:155px repeat(7,minmax(0,1fr));gap:3px;margin-bottom:4px}
+.ch{text-align:center;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:5px 2px;color:#666}
+.ch.rc{color:#aaa}
+.ch.bc{color:#1D9E75}
+.day-prog-row{display:grid;grid-template-columns:155px repeat(7,minmax(0,1fr));gap:3px;margin-bottom:6px}
+.dp{padding:2px 3px}
+.dp-track{height:4px;background:#eee;border-radius:2px;overflow:hidden}
+.dp-fill{height:100%;border-radius:2px;background:#1D9E75;transition:width .2s}
+.dp-pct{font-size:9px;color:#999;text-align:center;margin-top:1px}
+.sec-hd{grid-column:1/-1;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#999;padding:10px 5px 3px;border-top:1px solid #eee;margin-top:3px}
+.tr{display:grid;grid-template-columns:155px repeat(7,minmax(0,1fr));gap:3px;margin-bottom:2px;align-items:center}
+.tl{font-size:11px;color:#555;padding:2px 4px;display:flex;align-items:center;gap:4px;overflow:hidden}
+.cc{display:flex;justify-content:center}
+.ck{width:32px;height:32px;border-radius:8px;border:1.5px solid #ccc;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .12s;flex-shrink:0}
+.ck:hover{border-color:#999}
+.ck.done{background:#1D9E75;border-color:#0F6E56}
+.ck.done .tick{display:block}.ck.done .hl{color:#fff!important;opacity:.9}
+.tick{display:none;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translateY(-1px)}
+.hl{font-size:8px;font-weight:600;color:#aaa;line-height:1;text-align:center}
+.ck.na{background:#f5f5f5;border-color:#eee;cursor:default;opacity:.3}
+.day-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.db{padding:5px 10px;font-size:11px;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;color:#666;font-family:inherit}
+.db.on{background:#fff;color:#111;border-color:#999;font-weight:500}
+.tl-card{border:1px solid #e5e5e5;border-radius:10px;overflow:hidden}
+.tl-hd{padding:9px 14px;background:#f9f9f9;border-bottom:1px solid #e5e5e5;display:flex;justify-content:space-between;align-items:center}
+.tl-hd span{font-size:13px;font-weight:500;color:#111}
+.tl-hd small{font-size:11px;color:#888}
+.tl-body{padding:8px 14px}
+.tl-row{display:grid;grid-template-columns:82px 1fr;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid #f0f0f0}
+.tl-row:last-child{border-bottom:none}
+.tl-t{font-size:10.5px;color:#888;text-align:right;padding-top:3px}
+.blk{border-radius:5px;padding:4px 9px;font-size:11px;font-weight:500;line-height:1.3}
+.blk small{font-size:10px;opacity:.65;display:block;margin-top:1px}
+.history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:.5rem}
+.hc{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;position:relative}
+.hc-label{font-size:12px;font-weight:600;color:#111;margin-bottom:6px}
+.hc-bar{height:7px;background:#eee;border-radius:4px;overflow:hidden;margin-bottom:5px}
+.hc-fill{height:100%;border-radius:4px}
+.hc-pct{font-size:16px;font-weight:600}
+.hc-sub{font-size:11px;color:#666;display:block;margin-top:2px}
+.hc-note{font-size:10px;color:#aaa;display:block;margin-top:3px}
+.del-btn{position:absolute;top:7px;right:8px;background:none;border:none;cursor:pointer;color:#ccc;font-size:12px;padding:2px 5px;border-radius:4px}
+.del-btn:hover{background:#f5f5f5;color:#e00}
+.empty-hist{font-size:12px;color:#999;padding:2rem;text-align:center;border:1px dashed #ddd;border-radius:10px}
+.b-pl{background:#EEEDFE;color:#3C3489}.b-mm{background:#FAECE7;color:#712B13}
+.b-st{background:#E6F1FB;color:#0C447C}.b-lk{background:#FBEAF0;color:#72243E}
+.b-po{background:#EAF3DE;color:#27500A}.b-ac{background:#FAEEDA;color:#633806}
+.b-mn{background:#E1F5EE;color:#085041}.b-rs{background:#F1EFE8;color:#444441}
+.b-cr{background:#E6F1FB;color:#185FA5}.b-es{background:#EAF3DE;color:#3B6D11}
+.b-pu{background:#FCEBEB;color:#791F1F}.b-ms{background:#FAEEDA;color:#854F0B}
+.b-nk{background:#FAECE7;color:#993C1D}.b-ca{background:#E1F5EE;color:#0F6E56}
+.b-bo{background:#EAF3DE;color:#27500A}.b-al{background:#E6F1FB;color:#0C447C}
+.b-ko{background:#EEEDFE;color:#3C3489}.b-sl{background:#F1EFE8;color:#5F5E5A}
+.b-sw{background:#E0F2FE;color:#0C5E8A}.b-sun{background:#FEF9C3;color:#854D0E}
+.b-hm{background:#F3E8FF;color:#6B21A8}.b-dh{background:#FCE7F3;color:#9D174D}
+.b-food{background:#FEF3C7;color:#92400E}
+</style>
+</head>
+<body>
+<div class="nav">
+  <button class="nt on" onclick="sw('tracker')">Haftalık tracker</button>
+  <button class="nt" onclick="sw('gunluk')">Günlük program</button>
+  <button class="nt" onclick="sw('gecmis');loadHistory()">Geçmiş haftalar</button>
+</div>
+
+<div id="vw-tracker" class="vw on">
+  <div class="top-bar">
+    <div class="week-sel">
+      <button class="wbtn" onclick="changeWeek(-1)">&#8249;</button>
+      <span class="week-label" id="week-label">...</span>
+      <button class="wbtn" onclick="changeWeek(1)">&#8250;</button>
+    </div>
+    <div class="btn-row">
+      <span class="done-txt" id="done-txt">0 / 0</span>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" id="wp" style="width:0"></div></div>
+        <span class="prog-txt" id="wp-txt">0%</span>
+      </div>
+      <span class="save-badge" id="save-badge">✓ Kaydedildi</span>
+      <button class="save-week-btn" onclick="saveWeekManual()">💾 Haftayı kaydet</button>
+      <button class="rst" onclick="resetWeek()">↺ Sıfırla</button>
+    </div>
+  </div>
+  <div class="col-heads" id="col-heads"></div>
+  <div id="day-prog-row" style="display:grid;grid-template-columns:155px repeat(7,minmax(0,1fr));gap:3px;margin-bottom:6px">
+    <div></div>
+  </div>
+  <div id="grid"></div>
+</div>
+
+<div id="vw-gunluk" class="vw">
+  <div class="day-row" id="day-row"></div>
+  <div id="tl"></div>
+</div>
+
+<div id="vw-gecmis" class="vw">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <span style="font-size:14px;font-weight:600;color:#111">Kaydedilmiş haftalar</span>
+    <span id="hist-count" style="font-size:11px;color:#888"></span>
+  </div>
+  <div class="history-grid" id="history-grid">
+    <div class="empty-hist">Henüz kaydedilmiş hafta yok.<br>Haftayı bitirince "Haftayı kaydet" butonuna bas.</div>
+  </div>
+</div>
+
+<script>
+const DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const SH=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+
+const TASKS=[
+  {sec:'Sabah rutini & protokol'},
+  {id:'nofap',lb:'Nofap',ic:'🔒',days:[1,1,1,1,1,1,1],h:['','','','','','','']},
+  {id:'supp',lb:'Çinko+D3+Mg+Omega+C',ic:'💊',days:[1,1,1,1,1,1,1],h:['','','','','','','']},
+  {id:'seker',lb:'Yapay şeker yok',ic:'✕',days:[1,1,1,1,1,1,1],h:['','','','','','','']},
+  {id:'hum',lb:'Humming 20dk',ic:'🎵',days:[1,1,1,1,1,1,1],h:['20dk','20dk','20dk','20dk','20dk','20dk','20dk']},
+  {sec:'Beslenme protokolü'},
+  {id:'su',lb:'1.5 litre su',ic:'💧',days:[1,1,1,1,1,1,1],h:['1.5L','1.5L','1.5L','1.5L','1.5L','1.5L','1.5L']},
+  {id:'sut',lb:'1 litre süt',ic:'🥛',days:[1,1,1,1,1,1,1],h:['1L','1L','1L','1L','1L','1L','1L']},
+  {id:'kefir',lb:'500ml kefir',ic:'🫙',days:[1,1,1,1,1,1,1],h:['500ml','500ml','500ml','500ml','500ml','500ml','500ml']},
+  {id:'kiwi',lb:'2 kiwi',ic:'🥝',days:[1,1,1,1,1,1,1],h:['×2','×2','×2','×2','×2','×2','×2']},
+  {id:'muz',lb:'2 muz',ic:'🍌',days:[1,1,1,1,1,1,1],h:['×2','×2','×2','×2','×2','×2','×2']},
+  {id:'yaban',lb:'Yaban mersini',ic:'🫐',days:[1,1,1,1,1,1,1],h:['','','','','','','']},
+  {id:'nar',lb:'250ml nar suyu',ic:'🍷',days:[1,1,1,1,1,1,1],h:['250ml','250ml','250ml','250ml','250ml','250ml','250ml']},
+  {sec:'Sabah antrenmanı (boş mide)'},
+  {id:'plyo',lb:'Plyo + Sprint + Basket',ic:'⚡',days:[1,0,1,0,1,0,0],h:['5×','','7×','','7×','','']},
+  {sec:'Havuz & güneşlenme'},
+  {id:'swim',lb:'Yüzme',ic:'🏊',days:[1,1,1,1,1,1,1],h:['30dk','45dk','30dk','45dk','30dk','45dk','15dk']},
+  {id:'sun',lb:'Güneşlenme',ic:'☀️',days:[1,1,1,1,1,1,1],h:['1s','45dk','1.15s','45dk','1s','45dk','1.30s']},
+  {sec:'Dead hang'},
+  {id:'dh',lb:'Dead hang 3×3',ic:'🏋',days:[1,1,1,1,1,1,1],h:['3×3','3×3','3×3','3×3','3×3','3×3','3×3']},
+  {sec:'Masai jump'},
+  {id:'masai',lb:'Masai jump',ic:'↑',days:[0,1,0,1,0,1,0],h:['','Yemek','','2sat','','1sat','']},
+  {sec:'MMA (öğleden sonra)'},
+  {id:'mma',lb:'MMA antrenmanı',ic:'🛡',days:[1,1,0,1,1,1,0],h:['2s','2s','','2s','2s','2s','']},
+  {sec:'Kuvvet / patlayıcılık'},
+  {id:'str',lb:'Kuvvet antrenmanı',ic:'💪',days:[1,1,1,1,0,0,0],h:['Boks','F.Güç','Hipert','AltVüc','','','']},
+  {id:'bf',lb:'Backflip / akrobasi',ic:'🔄',days:[0,0,1,1,1,0,0],h:['','','20dk','20dk','20dk','','']},
+  {sec:'Yardımcı antrenmanlar'},
+  {id:'cali',lb:'Calisthenics',ic:'⭐',days:[0,0,1,0,1,0,0],h:['','','40dk','','40dk','','']},
+  {id:'core',lb:'Core',ic:'○',days:[0,1,0,0,1,0,0],h:['','30dk','','','30dk','','']},
+  {id:'neck',lb:'Grip & Neck',ic:'✊',days:[1,0,0,1,0,1,0],h:['20dk','','','20dk','','20dk','']},
+  {id:'esn',lb:'Esneme 30dk',ic:'↔',days:[0,0,0,1,0,1,1],h:['','','','30dk','','30dk','30dk']},
+  {id:'punch',lb:'Yumruk kaçma 3×',ic:'👊',days:[1,1,1,1,1,1,1],h:['','','','','','','']},
+  {sec:'Görünüş & postür'},
+  {id:'look',lb:'Looksmax 35dk',ic:'👤',days:[1,1,1,1,1,1,1],h:['35dk','35dk','35dk','35dk','35dk','35dk','35dk']},
+  {id:'post',lb:'Postür 8dk',ic:'↕',days:[1,1,1,1,1,1,1],h:['8dk','8dk','8dk','8dk','8dk','8dk','8dk']},
+  {sec:'Borsa (toplam 10 saat)'},
+  {id:'borsa',lb:'Borsa analizi',ic:'📈',days:[1,1,1,1,1,1,1],h:['1s','1s','2.5s','1s','1s','1.5s','2s']},
+  {sec:'Matematik (toplam 14 saat)'},
+  {id:'mat',lb:'Matematik',ic:'∑',days:[1,1,1,1,1,1,1],h:['1.5s','2s','3s','2s','2s','1s','2.5s']},
+  {sec:'Almanca (toplam 5 saat)'},
+  {id:'al',lb:'Almanca',ic:'🇩🇪',days:[0,1,1,1,1,1,0],h:['','1s','1s','1s','1s','1s','']},
+  {sec:'Kodlama (toplam 4 saat)'},
+  {id:'kod',lb:'Kodlama',ic:'</>',days:[1,1,0,1,0,1,1],h:['1s','0.5s','','1s','','1s','0.5s']},
+];
+
+const SCHED=[
+  {lb:'Plyo + Boks',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Plyo + Sprint 5× + Basket',c:'b-pl',s:'75dk — boş mideye'},
+    {t:'10:00',n:'Yüzme',c:'b-sw',s:'30dk'},{t:'10:35',n:'Güneşlenme',c:'b-sun',s:'1 saat'},
+    {t:'11:40',n:'Dead hang 3×3',c:'b-dh'},{t:'12:00',n:'İlk yemek',c:'b-food',s:'süt+kefir+muz+kiwi+nar'},
+    {t:'13:00',n:'MMA antrenmanı',c:'b-mm',s:'2 saat + esneme'},
+    {t:'15:30',n:'Boks patlayıcı yumruk',c:'b-st',s:'50dk'},{t:'16:30',n:'Grip & Neck',c:'b-nk',s:'20dk'},
+    {t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},{t:'17:30',n:'Borsa analizi',c:'b-bo',s:'1 saat'},
+    {t:'18:30',n:'Matematik',c:'b-mn',s:'1.5 saat'},{t:'20:00',n:'Kodlama',c:'b-ko',s:'1 saat'},
+    {t:'21:00',n:'Looksmax',c:'b-lk',s:'35dk'},{t:'21:35',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'Masai Gün 1 + Functional Güç',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Yüzme',c:'b-sw',s:'45dk'},{t:'09:20',n:'Güneşlenme',c:'b-sun',s:'45dk'},
+    {t:'10:10',n:'Dead hang 3×3',c:'b-dh'},{t:'Yemek öncesi ×3',n:'Masai jump',c:'b-ms'},
+    {t:'10:30',n:'MMA antrenmanı',c:'b-mm',s:'2 saat + esneme'},
+    {t:'13:00',n:'Functional güç',c:'b-st',s:'50dk'},{t:'14:00',n:'Core',c:'b-cr',s:'30dk'},
+    {t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},{t:'15:30',n:'Borsa analizi',c:'b-bo',s:'1 saat'},
+    {t:'16:30',n:'Almanca',c:'b-al',s:'1 saat'},{t:'17:30',n:'Matematik',c:'b-mn',s:'2 saat'},
+    {t:'19:30',n:'Kodlama',c:'b-ko',s:'30dk'},{t:'20:00',n:'Looksmax',c:'b-lk',s:'35dk'},
+    {t:'20:35',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'★ EN BOŞ — Plyo + Hipertrofi (MMA yok)',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Plyo + Sprint 7× + Basket',c:'b-pl',s:'85dk — boş mideye'},
+    {t:'10:05',n:'Yüzme',c:'b-sw',s:'30dk'},{t:'10:40',n:'Güneşlenme',c:'b-sun',s:'1s 15dk'},
+    {t:'12:00',n:'Dead hang 3×3',c:'b-dh'},{t:'12:20',n:'İlk yemek',c:'b-food',s:'protein ağırlıklı'},
+    {t:'13:00',n:'Borsa analizi',c:'b-bo',s:'2.5 saat'},
+    {t:'15:30',n:'Üst vücut hipertrofi',c:'b-st',s:'55dk'},{t:'16:30',n:'Backflip',c:'b-ac',s:'20dk'},
+    {t:'17:00',n:'Calisthenics',c:'b-ca',s:'40dk'},{t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},
+    {t:'18:00',n:'Almanca',c:'b-al',s:'1 saat'},{t:'19:00',n:'Matematik',c:'b-mn',s:'3 saat'},
+    {t:'22:00',n:'Looksmax',c:'b-lk',s:'35dk'},{t:'22:20',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'Masai Gün 2 + Alt Vücut + Backflip',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Yüzme',c:'b-sw',s:'45dk'},{t:'09:20',n:'Güneşlenme',c:'b-sun',s:'45dk'},
+    {t:'10:10',n:'Dead hang 3×3',c:'b-dh'},{t:'Her 2 saatte',n:'Masai jump',c:'b-ms'},
+    {t:'10:30',n:'MMA antrenmanı',c:'b-mm',s:'2 saat + esneme'},
+    {t:'13:00',n:'Alt vücut güç',c:'b-st',s:'55dk'},{t:'14:00',n:'Backflip',c:'b-ac',s:'20dk'},
+    {t:'14:30',n:'Grip & Neck',c:'b-nk',s:'20dk'},{t:'15:00',n:'Esneme',c:'b-es',s:'30dk'},
+    {t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},{t:'16:00',n:'Borsa analizi',c:'b-bo',s:'1 saat'},
+    {t:'17:00',n:'Almanca',c:'b-al',s:'1 saat'},{t:'18:00',n:'Matematik',c:'b-mn',s:'2 saat'},
+    {t:'20:00',n:'Kodlama',c:'b-ko',s:'1 saat'},{t:'21:00',n:'Looksmax',c:'b-lk',s:'35dk'},
+    {t:'21:35',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'Plyo + Backflip + Cali + Core',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Plyo + Sprint 7× + Basket',c:'b-pl',s:'85dk — boş mideye'},
+    {t:'10:05',n:'Yüzme',c:'b-sw',s:'30dk'},{t:'10:40',n:'Güneşlenme',c:'b-sun',s:'1 saat'},
+    {t:'11:45',n:'Dead hang 3×3',c:'b-dh'},{t:'12:00',n:'İlk yemek',c:'b-food',s:'protein ağırlıklı'},
+    {t:'13:00',n:'MMA antrenmanı',c:'b-mm',s:'2 saat + esneme'},
+    {t:'15:30',n:'Core',c:'b-cr',s:'30dk'},{t:'16:05',n:'Backflip',c:'b-ac',s:'20dk'},
+    {t:'16:30',n:'Calisthenics',c:'b-ca',s:'40dk'},{t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},
+    {t:'17:30',n:'Borsa analizi',c:'b-bo',s:'1 saat'},{t:'18:30',n:'Almanca',c:'b-al',s:'1 saat'},
+    {t:'19:30',n:'Matematik',c:'b-mn',s:'2 saat'},{t:'21:30',n:'Looksmax',c:'b-lk',s:'35dk'},
+    {t:'22:05',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'Masai Gün 3 + MMA + Esneme',blks:[
+    {t:'08:00',n:'Uyanış + Humming',c:'b-hm',s:'20dk + suplementler'},
+    {t:'08:30',n:'Yüzme',c:'b-sw',s:'45dk'},{t:'09:20',n:'Güneşlenme',c:'b-sun',s:'45dk'},
+    {t:'10:10',n:'Dead hang 3×3',c:'b-dh'},{t:'Her saat başı',n:'Masai jump (~10×)',c:'b-ms'},
+    {t:'10:30',n:'MMA antrenmanı',c:'b-mm',s:'2 saat + esneme'},
+    {t:'13:00',n:'Grip & Neck',c:'b-nk',s:'20dk'},{t:'13:30',n:'Esneme',c:'b-es',s:'30dk'},
+    {t:'Gün içi',n:'Yumruk kaçma 3×',c:'b-pu'},{t:'14:30',n:'Borsa analizi',c:'b-bo',s:'1.5 saat'},
+    {t:'16:00',n:'Almanca',c:'b-al',s:'1 saat'},{t:'17:00',n:'Matematik',c:'b-mn',s:'1 saat'},
+    {t:'18:00',n:'Kodlama',c:'b-ko',s:'1 saat'},{t:'19:30',n:'Looksmax',c:'b-lk',s:'35dk'},
+    {t:'20:05',n:'Postür',c:'b-po',s:'8dk'},{t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+  {lb:'REST — hafif yüzme + derin odak',blks:[
+    {t:'09:00',n:'Geç uyanış + Humming',c:'b-hm',s:'20dk'},
+    {t:'09:30',n:'Esneme',c:'b-es',s:'30dk'},{t:'10:10',n:'Yüzme',c:'b-sw',s:'15dk — hafif recovery'},
+    {t:'10:30',n:'Güneşlenme',c:'b-sun',s:'1.5 saat'},{t:'12:10',n:'Dead hang 3×3',c:'b-dh'},
+    {t:'12:30',n:'Borsa analizi',c:'b-bo',s:'2 saat'},{t:'14:30',n:'Matematik',c:'b-mn',s:'2.5 saat'},
+    {t:'17:00',n:'Kodlama',c:'b-ko',s:'30dk'},{t:'Öğleden sonra',n:'Yumruk kaçma 3×',c:'b-pu',s:'Hafif'},
+    {t:'18:30',n:'Looksmax',c:'b-lk',s:'35dk'},{t:'19:05',n:'Postür',c:'b-po',s:'8dk'},
+    {t:'22:30',n:'Uyku',c:'b-sl'},
+  ]},
+];
+
+const SK='yaz26_v10';
+let ST={},currentWeekOffset=0;
+
+function getWeekKey(o){
+  const now=new Date(),day=now.getDay(),m=new Date(now);
+  m.setDate(now.getDate()-(day===0?6:day-1)+(o*7));
+  return m.toISOString().slice(0,10);
+}
+function getWeekLabel(o){
+  const key=getWeekKey(o),d=new Date(key),e=new Date(d);e.setDate(d.getDate()+6);
+  const f=dt=>dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+  if(o===0)return 'Bu hafta';if(o===-1)return 'Geçen hafta';return f(d)+' – '+f(e);
+}
+function getLabelFromKey(wk){
+  const d=new Date(wk),e=new Date(d);e.setDate(d.getDate()+6);
+  const f=dt=>dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+  return f(d)+' – '+f(e);
+}
+function loadState(wk){try{const d=localStorage.getItem(SK+'_w_'+wk);return d?JSON.parse(d):{}}catch(e){return{}}}
+function saveSt(wk,st){try{localStorage.setItem(SK+'_w_'+wk,JSON.stringify(st))}catch(e){}}
+function loadIdx(){try{const d=localStorage.getItem(SK+'_idx');return d?JSON.parse(d):[]}catch(e){return[]}}
+function saveIdx(idx){try{localStorage.setItem(SK+'_idx',JSON.stringify(idx))}catch(e){}}
+
+function calcStats(st){
+  let tot=0,done=0;
+  TASKS.forEach(t=>{if(t.sec)return;for(let d=0;d<7;d++){if(!t.days[d])continue;tot++;if(st[kk(t.id,d)])done++;}});
+  return{tot,done,pct:tot?Math.round(done/tot*100):0};
+}
+
+function saveWeekManual(){
+  const wk=getWeekKey(currentWeekOffset);
+  saveSt(wk,ST);
+  let idx=loadIdx();
+  idx=idx.filter(e=>e.key!==wk);
+  const{tot,done,pct}=calcStats(ST);
+  idx.push({key:wk,pct,done,tot,savedAt:new Date().toISOString()});
+  idx.sort((a,b)=>a.key.localeCompare(b.key));
+  saveIdx(idx);
+  showSave();
+}
+function showSave(){
+  const b=document.getElementById('save-badge');
+  b.classList.add('show');setTimeout(()=>b.classList.remove('show'),2000);
+}
+
+function kk(id,d){return id+'_'+d}
+function dayTC(di){
+  let t=0,d=0;
+  TASKS.forEach(t2=>{if(t2.sec||!t2.days[di])return;t++;if(ST[kk(t2.id,di)])d++;});
+  return{tot:t,done:d};
+}
+
+function init(){
+  ST=loadState(getWeekKey(currentWeekOffset));
+  document.getElementById('week-label').textContent=getWeekLabel(currentWeekOffset);
+  buildCols();buildDayProgs();buildGrid();
+}
+function changeWeek(dir){
+  currentWeekOffset+=dir;ST=loadState(getWeekKey(currentWeekOffset));
+  document.getElementById('week-label').textContent=getWeekLabel(currentWeekOffset);
+  buildDayProgs();buildGrid();
+}
+
+function buildCols(){
+  document.getElementById('col-heads').innerHTML='<div></div>'+SH.map((s,i)=>{
+    let cls='ch';let ex='';
+    if(i===2){cls='ch bc';ex='<br><span style="font-size:8px">★boş</span>';}
+    if(i===6){cls='ch rc';ex='<br><span style="font-size:8px">rest</span>';}
+    return`<div class="${cls}">${s}${ex}</div>`;
+  }).join('');
+}
+
+function buildDayProgs(){
+  const el=document.getElementById('day-prog-row');
+  el.innerHTML='<div></div>';
+  for(let d=0;d<7;d++){
+    const{tot,done}=dayTC(d),pct=tot?Math.round(done/tot*100):0;
+    const div=document.createElement('div');div.className='dp';
+    div.innerHTML=`<div class="dp-track"><div class="dp-fill" id="dpf${d}" style="width:${pct}%"></div></div><div class="dp-pct" id="dpp${d}">${pct}%</div>`;
+    el.appendChild(div);
+  }
+}
+function updDP(di){
+  const{tot,done}=dayTC(di),pct=tot?Math.round(done/tot*100):0;
+  const f=document.getElementById('dpf'+di),p=document.getElementById('dpp'+di);
+  if(f)f.style.width=pct+'%';if(p)p.textContent=pct+'%';
+}
+
+function buildGrid(){
+  const el=document.getElementById('grid');el.innerHTML='';
+  let tot=0,done=0;
+  TASKS.forEach(t=>{
+    if(t.sec){const r=document.createElement('div');r.innerHTML=`<div class="sec-hd">${t.sec}</div>`;el.appendChild(r);return;}
+    const r=document.createElement('div');r.className='tr';
+    let html=`<div class="tl"><span style="font-size:13px;flex-shrink:0">${t.ic}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.lb}</span></div>`;
+    for(let d=0;d<7;d++){
+      if(!t.days[d]){html+=`<div class="cc"><div class="ck na"></div></div>`;continue;}
+      tot++;const dk=kk(t.id,d);const dn=!!ST[dk];if(dn)done++;
+      const hr=t.h&&t.h[d]?t.h[d]:'';
+      html+=`<div class="cc"><div class="ck${dn?' done':''}" onclick="tog('${t.id}',${d})"><div class="tick"></div>${hr?`<span class="hl">${hr}</span>`:''}</div></div>`;
+    }
+    r.innerHTML=html;el.appendChild(r);
+  });
+  document.getElementById('done-txt').textContent=done+' / '+tot;
+  const pct=tot?Math.round(done/tot*100):0;
+  document.getElementById('wp').style.width=pct+'%';
+  document.getElementById('wp-txt').textContent=pct+'%';
+}
+
+function tog(id,di){
+  const dk=kk(id,di);ST[dk]=!ST[dk];
+  saveSt(getWeekKey(currentWeekOffset),ST);
+  buildGrid();updDP(di);
+}
+function resetWeek(){
+  if(!confirm('Bu haftanın tüm tikleri sıfırlansın mı?'))return;
+  ST={};saveSt(getWeekKey(currentWeekOffset),ST);buildDayProgs();buildGrid();
+}
+
+function buildDayRow(){
+  const el=document.getElementById('day-row');
+  DAYS.forEach((d,i)=>{
+    const b=document.createElement('button');b.className='db'+(i===0?' on':'');
+    b.textContent=d+(i===2?' ★':'')+(i===6?' (rest)':'');
+    b.onclick=()=>{document.querySelectorAll('.db').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderTL(i);};
+    el.appendChild(b);
+  });renderTL(0);
+}
+function renderTL(i){
+  const day=SCHED[i];
+  document.getElementById('tl').innerHTML=`<div class="tl-card"><div class="tl-hd"><span>${DAYS[i]} — ${day.lb}</span><small>${day.blks.length} blok</small></div><div class="tl-body">${day.blks.map(b=>`<div class="tl-row"><span class="tl-t">${b.t}</span><div class="blk ${b.c}">${b.n}${b.s?`<small>${b.s}</small>`:''}</div></div>`).join('')}</div></div>`;
+}
+
+function loadHistory(){
+  const el=document.getElementById('history-grid');
+  const idx=loadIdx();
+  document.getElementById('hist-count').textContent=idx.length?idx.length+' hafta':'';
+  if(!idx.length){el.innerHTML='<div class="empty-hist">Henüz kaydedilmiş hafta yok.<br>"Haftayı kaydet" butonuna bas.</div>';return;}
+  el.innerHTML=idx.slice().reverse().map(it=>{
+    const color=it.pct>=80?'#1D9E75':it.pct>=50?'#F59E0B':'#EF4444';
+    const savedDate=it.savedAt?new Date(it.savedAt).toLocaleDateString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+    return`<div class="hc">
+      <button class="del-btn" onclick="deleteWeek('${it.key}')">✕</button>
+      <div class="hc-label">${getLabelFromKey(it.key)}</div>
+      <div class="hc-bar"><div class="hc-fill" style="width:${it.pct}%;background:${color}"></div></div>
+      <span class="hc-pct" style="color:${color}">${it.pct}%</span>
+      <span class="hc-sub">${it.done}/${it.tot} görev tamamlandı</span>
+      ${savedDate?`<span class="hc-note">📅 ${savedDate}</span>`:''}
+    </div>`;
+  }).join('');
+}
+function deleteWeek(wk){
+  if(!confirm('Bu hafta kaydı silinsin mi?'))return;
+  let idx=loadIdx().filter(e=>e.key!==wk);
+  saveIdx(idx);localStorage.removeItem(SK+'_w_'+wk);loadHistory();
+}
+
+function sw(id){
+  document.querySelectorAll('.nt').forEach((t,i)=>t.classList.toggle('on',['tracker','gunluk','gecmis'][i]===id));
+  document.querySelectorAll('.vw').forEach(v=>v.classList.remove('on'));
+  document.getElementById('vw-'+id).classList.add('on');
+}
+
+init();buildDayRow();
+</script>
+</body>
+</html>
